@@ -1,0 +1,86 @@
+version: 2
+
+models:
+  - name: dim_municipality
+    description: >
+      Municipalities of both the 2015 division (housing prices) and the 2026 division (population).
+      Merged municipalities point to the municipality they merged into via current_municipality_code.
+    columns:
+      - name: municipality_code
+        data_tests: [unique, not_null]
+      - name: current_municipality_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_municipality')
+                field: municipality_code
+      - name: has_housing_price_data
+        description: False for municipalities the housing price statistics do not cover (Åland).
+
+  - name: dim_building_type
+    columns:
+      - name: building_type_code
+        data_tests: [unique, not_null]
+
+  - name: fct_housing_sales
+    description: >
+      Prices per square metre and numbers of sales of old dwellings in housing companies. The row with
+      building_type_code "0" is the total over building types; filter dim_building_type.is_total before summing.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, municipality_code, building_type_code]
+    columns:
+      - name: municipality_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_municipality')
+                field: municipality_code
+      - name: current_municipality_code
+        description: >
+          Fails as null when Statistics Finland publishes a municipality that is missing from the dimension,
+          e.g. after a new merger. Fix by adding the merger to seeds/municipality_mergers.csv.
+        data_tests: [not_null]
+      - name: building_type_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_building_type')
+                field: building_type_code
+      - name: price_per_m2_eur
+        description: >
+          Unweighted mean price per square metre. Describes regional differences in price level; Statistics
+          Finland advises against using it to calculate price changes over time (use the price index instead).
+
+  - name: fct_population
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, municipality_code]
+    columns:
+      - name: municipality_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_municipality')
+                field: municipality_code
+
+  - name: mart_housing_market_by_municipality
+    description: >
+      Housing sales, price level and population per current municipality and year (all building types).
+      Åland municipalities have population but no housing figures.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, municipality_code]
+    columns:
+      - name: municipality_name
+        data_tests: [not_null]
+      - name: population
+        data_tests: [not_null]
+      - name: is_combined_from_merged_municipalities
+        description: >
+          True when the sales of two or more municipalities of the 2015 division were combined. The price is
+          then their sales-weighted mean.

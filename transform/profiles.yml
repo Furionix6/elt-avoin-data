@@ -1,0 +1,8 @@
+avoin_data:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      # Relative to the directory dbt is run from (the repository root).
+      path: "{{ env_var('DUCKDB_PATH', 'warehouse/avoin.duckdb') }}"
+      threads: 4

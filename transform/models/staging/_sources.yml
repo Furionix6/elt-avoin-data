@@ -1,0 +1,19 @@
+version: 2
+
+sources:
+  - name: statfin
+    description: Statistics Finland (Tilastokeskus) StatFin tables, loaded by `avoin-load` in long format (one row per cell).
+    schema: raw
+    tables:
+      - name: housing_prices
+        description: >
+          StatFin table ashi/13mx: prices per square metre and numbers of sales of old dwellings in housing
+          companies, by municipality (2015 division), building type and year.
+        columns:
+          - name: contentscode
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["keskihinta_aritm_nw", "lkm_julk19", "lkm_julk20"]
+      - name: population
+        description: StatFin table vaerak/11ra, population key figures by area (2026 division) and year.

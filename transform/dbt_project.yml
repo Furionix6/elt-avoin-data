@@ -1,0 +1,32 @@
+name: avoin_data
+version: "0.1.0"
+config-version: 2
+profile: avoin_data
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  avoin_data:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts
+
+seeds:
+  avoin_data:
+    +schema: reference
+    municipality_mergers:
+      +column_types:
+        old_municipality_code: varchar
+        new_municipality_code: varchar
+        effective_year: integer
+    building_types:
+      +column_types:
+        building_type_code: varchar

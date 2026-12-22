@@ -1,0 +1,4 @@
+building_type_code,building_type_name_fi,building_type_name_en,is_total
+0,Talotyypit yhteensä,All building types,true
+1,Rivitalot,Terraced houses,false
+3,Kerrostalot,Blocks of flats,false

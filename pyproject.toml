@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "avoin-data"
+version = "0.1.0"
+description = "ELT pipeline over Statistics Finland open data: Python extract and load, dbt models and data tests"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+    "duckdb>=1.1",
+    # dbt-core 1.12 needs an extra parser downloaded from GitHub at install time; stay on 1.11.
+    "dbt-core>=1.10,<1.12",
+    "dbt-duckdb>=1.9,<1.12",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+avoin-load = "avoin_data.load:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/avoin_data"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

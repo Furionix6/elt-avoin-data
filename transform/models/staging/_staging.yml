@@ -1,0 +1,60 @@
+version: 2
+
+models:
+  - name: stg_statfin__housing_prices
+    description: Housing prices and sales pivoted to one row per year, municipality (2015 division) and building type.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, municipality_code, building_type_code]
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: municipality_code
+        data_tests: [not_null]
+      - name: building_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('building_types')
+                field: building_type_code
+      - name: price_per_m2_eur
+        description: >
+          Unweighted mean price per square metre of the sales. Statistics Finland notes that these describe
+          regional differences in price level and must not be used to calculate price changes over time.
+      - name: sales_count
+      - name: sales_count_series
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["tax_data_until_2019", "tax_data_from_2020"]
+
+  - name: stg_statfin__population
+    description: Population key figures pivoted to one row per year and municipality (2026 division).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, municipality_code]
+    columns:
+      - name: municipality_code
+        data_tests: [not_null]
+      - name: population
+        data_tests: [not_null]
+
+unit_tests:
+  - name: sales_count_takes_the_series_that_exists_for_the_year
+    model: stg_statfin__housing_prices
+    given:
+      - input: source('statfin', 'housing_prices')
+        rows:
+          - {timeperiod_y: "2019", kunta_1_20150101: "853", kunta_1_20150101_label: "Turku", talotyyppi_5_20111209: "3", contentscode: "lkm_julk19", value: 1200, status: null}
+          - {timeperiod_y: "2019", kunta_1_20150101: "853", kunta_1_20150101_label: "Turku", talotyyppi_5_20111209: "3", contentscode: "lkm_julk20", value: null, status: "."}
+          - {timeperiod_y: "2019", kunta_1_20150101: "853", kunta_1_20150101_label: "Turku", talotyyppi_5_20111209: "3", contentscode: "keskihinta_aritm_nw", value: 2500, status: null}
+          - {timeperiod_y: "2020", kunta_1_20150101: "853", kunta_1_20150101_label: "Turku", talotyyppi_5_20111209: "3", contentscode: "lkm_julk19", value: null, status: "."}
+          - {timeperiod_y: "2020", kunta_1_20150101: "853", kunta_1_20150101_label: "Turku", talotyyppi_5_20111209: "3", contentscode: "lkm_julk20", value: 1300, status: null}
+          - {timeperiod_y: "2020", kunta_1_20150101: "853", kunta_1_20150101_label: "Turku", talotyyppi_5_20111209: "3", contentscode: "keskihinta_aritm_nw", value: null, status: "..."}
+    expect:
+      rows:
+        - {year: 2019, sales_count: 1200, sales_count_series: tax_data_until_2019, price_per_m2_eur: 2500, is_price_confidential: false}
+        - {year: 2020, sales_count: 1300, sales_count_series: tax_data_from_2020, price_per_m2_eur: null, is_price_confidential: true}

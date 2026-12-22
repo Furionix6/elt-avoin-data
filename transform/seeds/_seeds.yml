@@ -1,0 +1,23 @@
+version: 2
+
+seeds:
+  - name: municipality_mergers
+    description: >
+      Municipalities that existed in the 2015 division (used by the housing price table) but have since merged
+      into another municipality. Verified against Finnish Wikipedia articles of the municipalities concerned
+      (December 2026). Needed to compare housing data with population data, which uses the 2026 division.
+    columns:
+      - name: old_municipality_code
+        data_tests: [unique, not_null]
+      - name: new_municipality_code
+        data_tests: [not_null]
+      - name: effective_year
+        description: Year from whose 1 January the merger took effect.
+
+  - name: building_types
+    description: Building types in the StatFin housing price tables, with English names.
+    columns:
+      - name: building_type_code
+        data_tests: [unique, not_null]
+      - name: is_total
+        description: True for the "all building types" row. Exclude it before summing over building types.
