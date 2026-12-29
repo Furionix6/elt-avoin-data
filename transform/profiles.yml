@@ -1,7 +1,7 @@
 avoin_data:
-  target: dev
+  target: snowflake
   outputs:
-    dev:
+    duckdb:
       type: duckdb
       # Relative to the directory dbt is run from (the repository root).
       path: "{{ env_var('DUCKDB_PATH', 'warehouse/avoin.duckdb') }}"

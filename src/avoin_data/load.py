@@ -84,8 +84,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--target",
         choices=("duckdb", "snowflake"),
-        default=os.getenv("AVOIN_TARGET", "duckdb"),
-        help="Warehouse target (default: duckdb)",
+        default=os.getenv("AVOIN_TARGET", "snowflake"),
+        help="Warehouse target (default: snowflake)",
     )
     parser.add_argument("--db", default=os.getenv("DUCKDB_PATH", "warehouse/avoin.duckdb"))
     parser.add_argument("--landing-dir", default="data/landing")

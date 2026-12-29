@@ -31,8 +31,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -e .
-      - run: avoin-load
-      - run: dbt build --project-dir transform --profiles-dir transform
+      - run: avoin-load --target duckdb
+      - run: dbt build --project-dir transform --profiles-dir transform --target duckdb
 
   # Manual live Snowflake check. Configure the listed repository secrets first.
   snowflake:

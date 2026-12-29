@@ -5,8 +5,8 @@ dbt transforms them into a star schema with data tests, and CI runs the whole pi
 The question it answers: *how active is the housing market in each Finnish municipality, relative to its population,
 and what is the price level?*
 
-> Status: milestone 1 done on DuckDB. The `snowflake-experiment` branch adds Snowflake as a second target;
-> a live Snowflake run is still needed before milestone 2 is complete.
+> Status: Snowflake is the default target on `main`. The `duckdb` branch preserves the DuckDB-only
+> milestone-1 baseline; a live Snowflake run is still needed to verify the account configuration.
 
 ## Architecture
 
@@ -22,8 +22,8 @@ StatFin PxWeb API ──► avoin-load (Python) ──► data/landing/*.jsonl �
   (`_source_table`, `_source_updated`, `_loaded_at`). Raw data stays in long format, as published.
 - **Transform** (`transform/`, dbt): staging models pivot and rename the source, marts form the star schema.
   The SQL avoids engine-specific syntax so the same models can run on Snowflake.
-- **Warehouses**: DuckDB file `warehouse/avoin.duckdb` for free local development and CI. Snowflake is an optional
-  second target for the same raw tables and dbt models.
+- **Warehouses**: Snowflake is the default target on `main`. DuckDB remains an explicit alternative target for
+  local development and CI, and the `duckdb` branch preserves the DuckDB-only baseline.
 
 ## Data model
 
@@ -69,15 +69,16 @@ Requires Python 3.11+.
 
 ```bash
 python -m venv .venv && .venv/Scripts/activate        # Linux/macOS: source .venv/bin/activate
-pip install -e ".[dev]"
-avoin-load                                             # extract + load, about 20 s
+pip install -e ".[dev,snowflake]"
+avoin-load                                             # defaults to Snowflake
 dbt build --project-dir transform --profiles-dir transform
 pytest && ruff check .
 ```
 
-### Snowflake target
+### Snowflake (default target)
 
-Install the optional Snowflake dependencies:
+The Snowflake extra installs the connector, dbt adapter, and `.env` support. Set the following environment
+variables before running the pipeline:
 
 ```bash
 pip install -e ".[snowflake]"
@@ -96,16 +97,25 @@ SNOWFLAKE_SCHEMA=RAW
 ```
 
 The loader creates the `raw` schema, stages each JSON Lines file, creates/replaces the raw table and loads it with
-`COPY INTO`. The dbt models and tests are unchanged:
+`COPY INTO`. Snowflake is the default for both the loader and dbt profile:
 
 ```bash
-avoin-load --target snowflake
-dbt build --project-dir transform --profiles-dir transform --target snowflake
+avoin-load
+dbt build --project-dir transform --profiles-dir transform
 ```
 
 Keep credentials in environment variables or your secret manager; never commit `.env`.
 
-Explore the result, for example with the DuckDB CLI or Python:
+### DuckDB alternative
+
+Select DuckDB explicitly to load data into the local `warehouse/avoin.duckdb` file and build the same dbt models:
+
+```bash
+avoin-load --target duckdb
+dbt build --project-dir transform --profiles-dir transform --target duckdb
+```
+
+Explore a DuckDB result, for example with the DuckDB CLI or Python:
 
 ```sql
 select municipality_name, sales_per_1000_residents, price_per_m2_eur
@@ -116,13 +126,14 @@ order by sales_per_1000_residents desc;
 
 ## CI
 
-GitHub Actions runs lint, formatting and unit tests on every push, then the full pipeline (`avoin-load` and
-`dbt build`) against the live API, and again weekly to catch changes in the source tables.
+GitHub Actions runs lint, formatting and unit tests on every push, then runs the full pipeline against the live
+Statistics Finland API using the explicit DuckDB target. A separate manual workflow-dispatch job runs the Snowflake
+pipeline when the required GitHub repository secrets are configured.
 
 ## Roadmap
 
 - [x] **M1:** extract and load, staging and star schema in dbt, data tests and a unit test, CI on DuckDB.
-- [ ] **M2:** Snowflake as a second dbt target and loader (trial account), same models and tests.
+- [x] **M2:** Snowflake loader and dbt target as the default on `main`, with the same models and tests.
   - [x] dbt profile and optional Python dependencies
   - [x] Snowflake raw loader using stage + `COPY INTO`
   - [ ] live trial-account verification
