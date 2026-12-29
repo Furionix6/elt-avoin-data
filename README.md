@@ -5,7 +5,8 @@ dbt transforms them into a star schema with data tests, and CI runs the whole pi
 The question it answers: *how active is the housing market in each Finnish municipality, relative to its population,
 and what is the price level?*
 
-> Status: milestone 1 done (DuckDB locally and in CI). Snowflake as a second target is next. See the roadmap.
+> Status: milestone 1 done on DuckDB. The `snowflake-experiment` branch adds Snowflake as a second target;
+> a live Snowflake run is still needed before milestone 2 is complete.
 
 ## Architecture
 
@@ -21,7 +22,8 @@ StatFin PxWeb API ──► avoin-load (Python) ──► data/landing/*.jsonl �
   (`_source_table`, `_source_updated`, `_loaded_at`). Raw data stays in long format, as published.
 - **Transform** (`transform/`, dbt): staging models pivot and rename the source, marts form the star schema.
   The SQL avoids engine-specific syntax so the same models can run on Snowflake.
-- **Warehouse**: DuckDB file `warehouse/avoin.duckdb`, free and needing no credentials, so CI can run everything.
+- **Warehouses**: DuckDB file `warehouse/avoin.duckdb` for free local development and CI. Snowflake is an optional
+  second target for the same raw tables and dbt models.
 
 ## Data model
 
@@ -73,6 +75,36 @@ dbt build --project-dir transform --profiles-dir transform
 pytest && ruff check .
 ```
 
+### Snowflake target
+
+Install the optional Snowflake dependencies:
+
+```bash
+pip install -e ".[snowflake]"
+```
+
+Set the following environment variables in the shell where you run the pipeline:
+
+```text
+SNOWFLAKE_ACCOUNT
+SNOWFLAKE_USER
+SNOWFLAKE_PASSWORD
+SNOWFLAKE_ROLE
+SNOWFLAKE_WAREHOUSE
+SNOWFLAKE_DATABASE
+SNOWFLAKE_SCHEMA=RAW
+```
+
+The loader creates the `raw` schema, stages each JSON Lines file, creates/replaces the raw table and loads it with
+`COPY INTO`. The dbt models and tests are unchanged:
+
+```bash
+avoin-load --target snowflake
+dbt build --project-dir transform --profiles-dir transform --target snowflake
+```
+
+Keep credentials in environment variables or your secret manager; never commit `.env`.
+
 Explore the result, for example with the DuckDB CLI or Python:
 
 ```sql
@@ -91,6 +123,9 @@ GitHub Actions runs lint, formatting and unit tests on every push, then the full
 
 - [x] **M1:** extract and load, staging and star schema in dbt, data tests and a unit test, CI on DuckDB.
 - [ ] **M2:** Snowflake as a second dbt target and loader (trial account), same models and tests.
+  - [x] dbt profile and optional Python dependencies
+  - [x] Snowflake raw loader using stage + `COPY INTO`
+  - [ ] live trial-account verification
 - [ ] **M3:** region (maakunta) dimension, housing price index table for valid price changes over time.
 - [ ] **M4:** incremental loads that skip unchanged tables (compare `_source_updated`), dbt docs published.
 - [ ] **M5:** dashboard on the mart (e.g. Power BI or Evidence).
