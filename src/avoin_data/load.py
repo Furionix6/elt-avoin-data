@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sys
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -64,23 +65,57 @@ def load_raw(con: duckdb.DuckDBPyConnection, name: str, path: Path, data_columns
     return con.execute(f"SELECT count(*) FROM raw.{name}").fetchone()[0]
 
 
+def extract_and_load(
+    client: StatFinClient,
+    sources: list[Source],
+    landing_dir: Path,
+    loaded_at: str,
+    load: Callable[[str, Path, list[str]], int],
+) -> None:
+    for source in sources:
+        dataset = client.fetch(source)
+        path, data_columns = land(source, dataset, landing_dir, loaded_at)
+        count = load(source.name, path, data_columns)
+        print(f"raw.{source.name}: {count} rows (source updated {dataset.get('updated')})")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--target",
+        choices=("duckdb", "snowflake"),
+        default=os.getenv("AVOIN_TARGET", "snowflake"),
+        help="Warehouse target (default: snowflake)",
+    )
     parser.add_argument("--db", default=os.getenv("DUCKDB_PATH", "warehouse/avoin.duckdb"))
     parser.add_argument("--landing-dir", default="data/landing")
     parser.add_argument("--only", nargs="*", help="Load only these sources")
     args = parser.parse_args(argv)
 
     sources = [s for s in SOURCES if not args.only or s.name in args.only]
-    Path(args.db).parent.mkdir(parents=True, exist_ok=True)
     loaded_at = datetime.now(UTC).strftime("%Y-%m-%d %H:%M:%S")
 
-    with StatFinClient() as client, duckdb.connect(args.db) as con:
-        for source in sources:
-            dataset = client.fetch(source)
-            path, data_columns = land(source, dataset, Path(args.landing_dir), loaded_at)
-            count = load_raw(con, source.name, path, data_columns)
-            print(f"raw.{source.name}: {count} rows (source updated {dataset.get('updated')})")
+    if args.target == "snowflake":
+        from .snowflake_loader import SnowflakeLoader
+
+        with StatFinClient() as client, SnowflakeLoader.from_env() as loader:
+            extract_and_load(
+                client,
+                sources,
+                Path(args.landing_dir),
+                loaded_at,
+                loader.load_raw,
+            )
+    else:
+        Path(args.db).parent.mkdir(parents=True, exist_ok=True)
+        with StatFinClient() as client, duckdb.connect(args.db) as con:
+            extract_and_load(
+                client,
+                sources,
+                Path(args.landing_dir),
+                loaded_at,
+                lambda name, path, columns: load_raw(con, name, path, columns),
+            )
     return 0
 
 

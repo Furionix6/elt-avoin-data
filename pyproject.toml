@@ -18,6 +18,11 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
+snowflake = [
+    "dbt-snowflake>=1.10,<1.12",
+    "python-dotenv>=1.0",
+    "snowflake-connector-python>=3.12",
+]
 
 [project.scripts]
 avoin-load = "avoin_data.load:main"

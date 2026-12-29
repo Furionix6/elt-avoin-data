@@ -1,7 +1,42 @@
+import sys
+from types import ModuleType
+
 import duckdb
 
 from avoin_data.load import land, load_raw
 from avoin_data.statfin import Source, build_query
+
+
+def test_main_defaults_to_snowflake(monkeypatch):
+    from avoin_data import load as load_module
+
+    calls = []
+
+    class FakeContext:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return None
+
+    class FakeSnowflakeLoader(FakeContext):
+        @classmethod
+        def from_env(cls):
+            calls.append("snowflake")
+            return cls()
+
+        def load_raw(self, *args):
+            pass
+
+    snowflake_module = ModuleType("avoin_data.snowflake_loader")
+    snowflake_module.SnowflakeLoader = FakeSnowflakeLoader
+    monkeypatch.setitem(sys.modules, "avoin_data.snowflake_loader", snowflake_module)
+    monkeypatch.setattr(load_module, "StatFinClient", FakeContext)
+    monkeypatch.setattr(load_module, "extract_and_load", lambda *args: calls.append("extract"))
+    monkeypatch.delenv("AVOIN_TARGET", raising=False)
+
+    assert load_module.main([]) == 0
+    assert calls == ["snowflake", "extract"]
 
 
 def test_query_selects_all_or_listed_values_as_json_stat():
