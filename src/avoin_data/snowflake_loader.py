@@ -5,8 +5,6 @@ import re
 from pathlib import Path
 from typing import Any
 
-from dotenv import load_dotenv
-
 
 def _identifier(value: str) -> str:
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", value):
@@ -32,6 +30,8 @@ class SnowflakeLoader:
 
     @classmethod
     def from_env(cls) -> "SnowflakeLoader":
+        from dotenv import load_dotenv
+
         load_dotenv()
         try:
             import snowflake.connector
