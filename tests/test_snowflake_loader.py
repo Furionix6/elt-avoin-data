@@ -24,13 +24,13 @@ class FakeConnection:
         return self.cursor_instance
 
 
-def test_create_table_sql_keeps_codes_text_and_marks_value_numeric():
+def test_create_table_sql_uses_unquoted_compatible_names_and_marks_value_numeric():
     sql = create_table_sql("example", ["kunta", "value", "status"])
 
-    assert '"kunta" VARCHAR' in sql
-    assert '"value" DOUBLE' in sql
-    assert '"status" VARCHAR' in sql
-    assert '"_source_updated" TIMESTAMP_NTZ' in sql
+    assert '"KUNTA" VARCHAR' in sql
+    assert '"VALUE" DOUBLE' in sql
+    assert '"STATUS" VARCHAR' in sql
+    assert '"_SOURCE_UPDATED" TIMESTAMP_NTZ' in sql
 
 
 def test_snowflake_load_uses_stage_copy_and_match_by_column_name(tmp_path):

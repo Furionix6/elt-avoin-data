@@ -14,11 +14,14 @@ def _identifier(value: str) -> str:
 
 def create_table_sql(name: str, data_columns: list[str]) -> str:
     table = _identifier(name)
-    columns = {column: "DOUBLE" if column == "value" else "VARCHAR" for column in data_columns}
+    columns = {
+        _identifier(column).upper(): "DOUBLE" if column.lower() == "value" else "VARCHAR"
+        for column in data_columns
+    }
     columns |= {
-        "_source_table": "VARCHAR",
-        "_source_updated": "TIMESTAMP_NTZ",
-        "_loaded_at": "TIMESTAMP_NTZ",
+        "_SOURCE_TABLE": "VARCHAR",
+        "_SOURCE_UPDATED": "TIMESTAMP_NTZ",
+        "_LOADED_AT": "TIMESTAMP_NTZ",
     }
     definitions = ", ".join(f'"{_identifier(column)}" {type_name}' for column, type_name in columns.items())
     return f"CREATE OR REPLACE TABLE raw.{table} ({definitions})"
