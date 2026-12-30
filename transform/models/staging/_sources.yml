@@ -17,3 +17,18 @@ sources:
                     values: ["keskihinta_aritm_nw", "lkm_julk19", "lkm_julk20"]
       - name: population
         description: StatFin table vaerak/11ra, population key figures by area (2026 division) and year.
+      - name: regional_price_index
+        description: >
+          StatFin table ashi/13mz, annual old-dwelling price indices by 2022 region code, filtered to
+          the 18 published maakunnat, total building type, total room count, and 2015-base index measures.
+        columns:
+          - name: alue_43_20220407
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["MK01", "MK02", "MK04", "MK05", "MK06", "MK07", "MK08", "MK09", "MK10", "MK11", "MK12", "MK13", "MK14", "MK15", "MK16", "MK17", "MK18", "MK19"]
+          - name: contentscode
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["ind15", "rind15"]

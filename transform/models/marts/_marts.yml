@@ -15,8 +15,23 @@ models:
               arguments:
                 to: ref('dim_municipality')
                 field: municipality_code
+      - name: region_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_code
       - name: has_housing_price_data
         description: False for municipalities the housing price statistics do not cover (Åland).
+
+  - name: dim_region
+    description: The 19 Finnish maakunnat in Statistics Finland's 2026 classification.
+    columns:
+      - name: region_code
+        data_tests: [unique, not_null]
+      - name: region_name
+        data_tests: [not_null]
 
   - name: dim_building_type
     columns:
@@ -67,6 +82,27 @@ models:
                 to: ref('dim_municipality')
                 field: municipality_code
 
+  - name: fct_housing_price_index
+    description: Annual 2015-base nominal and real housing price indices by region.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, region_code]
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: region_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_code
+      - name: nominal_index_2015
+        data_tests: [not_null]
+      - name: real_index_2015
+        data_tests: [not_null]
+
   - name: mart_housing_market_by_municipality
     description: >
       Housing sales, price level and population per current municipality and year (all building types).
@@ -84,3 +120,42 @@ models:
         description: >
           True when the sales of two or more municipalities of the 2015 division were combined. The price is
           then their sales-weighted mean.
+
+  - name: mart_housing_price_changes_by_region
+    description: >
+      Annual nominal and inflation-adjusted percentage changes derived from the official 2015-base index.
+      The first observed year and years following a gap have no year-over-year change.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, region_code]
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: region_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_code
+      - name: region_name
+        data_tests: [not_null]
+
+unit_tests:
+  - name: annual_price_changes_require_a_consecutive_prior_year
+    model: mart_housing_price_changes_by_region
+    given:
+      - input: ref('fct_housing_price_index')
+        rows:
+          - {year: 2015, region_code: "MK01", nominal_index_2015: 100, real_index_2015: 100}
+          - {year: 2016, region_code: "MK01", nominal_index_2015: 104, real_index_2015: 98}
+          - {year: 2018, region_code: "MK01", nominal_index_2015: 110, real_index_2015: 95}
+      - input: ref('dim_region')
+        rows:
+          - {region_code: "MK01", region_name: "Uusimaa"}
+    expect:
+      rows:
+        - {year: 2015, region_code: "MK01", region_name: "Uusimaa", nominal_index_2015: 100, real_index_2015: 100, nominal_change_pct: null, real_change_pct: null}
+        - {year: 2016, region_code: "MK01", region_name: "Uusimaa", nominal_index_2015: 104, real_index_2015: 98, nominal_change_pct: 4.0, real_change_pct: -2.0}
+        - {year: 2018, region_code: "MK01", region_name: "Uusimaa", nominal_index_2015: 110, real_index_2015: 95, nominal_change_pct: null, real_change_pct: null}

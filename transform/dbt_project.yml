@@ -27,6 +27,14 @@ seeds:
         old_municipality_code: varchar
         new_municipality_code: varchar
         effective_year: integer
+    municipality_regions:
+      +column_types:
+        municipality_code: varchar
+        region_code: varchar
+    regions:
+      +column_types:
+        region_code: varchar
+        region_name: varchar
     building_types:
       +column_types:
         building_type_code: varchar

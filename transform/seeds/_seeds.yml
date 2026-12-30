@@ -21,3 +21,32 @@ seeds:
         data_tests: [unique, not_null]
       - name: is_total
         description: True for the "all building types" row. Exclude it before summing over building types.
+
+  - name: regions
+    description: >
+      Statistics Finland's 2026 maakunta classification. region_code is prefixed with MK to match
+      the area codes used in StatFin tables.
+    columns:
+      - name: region_code
+        data_tests: [unique, not_null]
+      - name: region_name
+        data_tests: [not_null]
+
+  - name: municipality_regions
+    description: >
+      Current municipality-to-region mapping derived by spatially matching Statistics Finland's 2026
+      municipality and maakunta boundary layers. Municipality and region codes were checked against
+      the official 2026 classifications. Sources:
+      https://geo.stat.fi/geoserver/tilastointialueet/wfs and
+      https://api.stat.fi/classificationservice/open/api/classifications/v2/classifications/kunta_1_20260101/classificationItems?content=data&meta=max&lang=en&format=json and
+      https://api.stat.fi/classificationservice/open/api/classifications/v2/classifications/maakunta_1_20260101/classificationItems?content=data&meta=max&lang=en&format=json
+    columns:
+      - name: municipality_code
+        data_tests: [unique, not_null]
+      - name: region_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('regions')
+                field: region_code

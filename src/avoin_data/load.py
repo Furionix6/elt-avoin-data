@@ -36,6 +36,38 @@ SOURCES = [
             "timeperiod_y": "*",
         },
     ),
+    # Annual nominal and real price indices by maakunta, total building type and total room count.
+    # The table has no index series for Åland; select only the 18 region codes it publishes.
+    Source(
+        name="regional_price_index",
+        table="ashi/13mz.px",
+        selection={
+            "timeperiod_y": "*",
+            "alue_43_20220407": [
+                "MK01",
+                "MK02",
+                "MK04",
+                "MK05",
+                "MK06",
+                "MK07",
+                "MK08",
+                "MK09",
+                "MK10",
+                "MK11",
+                "MK12",
+                "MK13",
+                "MK14",
+                "MK15",
+                "MK16",
+                "MK17",
+                "MK18",
+                "MK19",
+            ],
+            "talotyyppi_5_20111209": ["0"],
+            "huoneluku_1_20111212": ["00"],
+            "contentscode": ["ind15", "rind15"],
+        },
+    ),
 ]
 
 

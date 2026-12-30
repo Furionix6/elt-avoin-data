@@ -36,7 +36,9 @@ select
     m.is_current,
     m.current_municipality_code,
     m.merged_in_year,
+    r.region_code,
     -- False for the Åland municipalities, which the housing price statistics do not cover.
     h.municipality_code is not null as has_housing_price_data
 from municipalities as m
 left join housing_codes as h on h.municipality_code = m.municipality_code
+left join {{ ref('municipality_regions') }} as r on r.municipality_code = m.current_municipality_code

@@ -1,12 +1,12 @@
 # elt-avoin-data
 
-An ELT pipeline over **Statistics Finland (Tilastokeskus) open data**: Python extracts and loads two StatFin tables,
+An ELT pipeline over **Statistics Finland (Tilastokeskus) open data**: Python extracts and loads three StatFin tables,
 dbt transforms them into a star schema with data tests, and CI runs the whole pipeline against the live API.
 The question it answers: *how active is the housing market in each Finnish municipality, relative to its population,
 and what is the price level?*
 
 > Status: Snowflake is the default target on `main`. The `duckdb` branch preserves the DuckDB-only
-> milestone-1 baseline; a live Snowflake run is still needed to verify the account configuration.
+> milestone-1 baseline. The live Snowflake trial-account verification passed in M2.
 
 ## Architecture
 
@@ -29,15 +29,21 @@ StatFin PxWeb API ──► avoin-load (Python) ──► data/landing/*.jsonl �
 
 | Model | Grain | Notes |
 |---|---|---|
-| `dim_municipality` | municipality code | Current (2026) municipalities and the 9 merged since 2015, with `current_municipality_code` |
+| `dim_region` | region code | The 19 Finnish maakunnat in Statistics Finland's 2026 classification |
+| `dim_municipality` | municipality code | Current (2026) municipalities and the 9 merged since 2015, with `current_municipality_code` and `region_code` |
 | `dim_building_type` | building type | Finnish and English names; `is_total` marks the total row |
 | `fct_housing_sales` | year × municipality (2015 division) × building type | Price EUR/m², number of sales |
 | `fct_population` | year × municipality (2026 division) | Population and age-group shares |
+| `fct_housing_price_index` | year × region | Nominal and real housing price indices (2015=100) |
 | `mart_housing_market_by_municipality` | year × current municipality | Sales per 1,000 residents, price level, population |
+| `mart_housing_price_changes_by_region` | year × region | Annual nominal and real price changes from the official index |
 
 Sources: StatFin tables [`ashi/13mx`](https://pxdata.stat.fi/PxWeb/pxweb/fi/StatFin/StatFin__ashi/13mx.px/)
 (old dwelling prices, 2006–) and [`vaerak/11ra`](https://pxdata.stat.fi/PxWeb/pxweb/fi/StatFin/StatFin__vaerak/11ra.px/)
-(population, 1990–). Licence CC BY 4.0, © Statistics Finland.
+(population, 1990–), plus the annual [old-dwelling price index](https://pxdata.stat.fi/PxWeb/pxweb/en/StatFin/StatFin__ashi/13mz.px/)
+(2015=100; 2015–2025 in the current extract). Municipality-region mappings use Statistics Finland's [2026 boundary layers](https://geo.stat.fi/geoserver/tilastointialueet/wfs)
+and [official classifications](https://api.stat.fi/classificationservice/open/api/classifications/v2/classifications/maakunta_1_20260101/classificationItems?content=data&meta=max&lang=en&format=json).
+Licence CC BY 4.0, © Statistics Finland.
 
 ## Data quality findings
 
@@ -57,8 +63,14 @@ Profiling the raw data turned up real issues, each now handled in the models and
 5. **Coverage gap.** The housing statistics do not cover the 16 Åland municipalities; `has_housing_price_data`
    says so explicitly.
 6. **Price changes over time.** Statistics Finland advises that mean prices per m² describe regional differences in
-   price level and must not be used to calculate price changes. The marts therefore have no year-over-year price
-   change column.
+   price level and must not be used to calculate price changes. Regional year-over-year changes instead use the
+   published nominal and inflation-adjusted price indices.
+7. **Current municipality regions.** The 308 current municipality codes were mapped to the 19 maakunta codes using
+   Statistics Finland's 2026 boundary layers and checked against its official classifications. The `MK` prefix on
+   region keys matches the area-code format used in StatFin tables. Historical municipalities inherit their
+   successor municipality's region.
+8. **Regional index coverage.** Table `ashi/13mz` publishes the 2015-base series from 2015 onward for 18 maakunnat;
+   it does not publish the index for Åland. The fact table preserves that source coverage.
 
 Further tests: unique keys on every model, accepted values, age-group shares summing to 100 % (±0.15 for rounding),
 prices within a plausible range, and building-type sales never exceeding the total.
@@ -137,7 +149,10 @@ pipeline when the required GitHub repository secrets are configured.
   - [x] dbt profile and optional Python dependencies
   - [x] Snowflake raw loader using stage + `COPY INTO`
   - [x] live trial-account verification
-- [ ] **M3:** region (maakunta) dimension, housing price index table for valid price changes over time.
+- [x] **M3:** region (maakunta) dimension and housing price changes based on the official index.
+  - [x] Verified municipality-to-region crosswalk and region dimension
+  - [x] Load and model the 2015-base nominal and real regional price indices
+  - [x] Verify the new source and models against the trial Snowflake account
 - [ ] **M4:** incremental loads that skip unchanged tables (compare `_source_updated`), dbt docs published.
 - [ ] **M5:** dashboard on the mart (e.g. Power BI or Evidence).
 
