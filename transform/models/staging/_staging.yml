@@ -42,6 +42,29 @@ models:
       - name: population
         data_tests: [not_null]
 
+  - name: stg_statfin__regional_price_index
+    description: >
+      Nominal and inflation-adjusted annual housing price indices (2015=100), pivoted to one row per year
+      and maakunta. The source begins publishing this 2015-base series in 2015 and does not cover Åland.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [year, region_code]
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: region_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_code
+      - name: nominal_index_2015
+        data_tests: [not_null]
+      - name: real_index_2015
+        data_tests: [not_null]
+
 unit_tests:
   - name: sales_count_takes_the_series_that_exists_for_the_year
     model: stg_statfin__housing_prices
@@ -58,3 +81,18 @@ unit_tests:
       rows:
         - {year: 2019, sales_count: 1200, sales_count_series: tax_data_until_2019, price_per_m2_eur: 2500, is_price_confidential: false}
         - {year: 2020, sales_count: 1300, sales_count_series: tax_data_from_2020, price_per_m2_eur: null, is_price_confidential: true}
+
+  - name: regional_price_index_pivots_2015_base_measures
+    model: stg_statfin__regional_price_index
+    given:
+      - input: source('statfin', 'regional_price_index')
+        rows:
+          - {timeperiod_y: "2014", alue_43_20220407: "MK01", talotyyppi_5_20111209: "0", huoneluku_1_20111212: "00", contentscode: "ind15", value: 98}
+          - {timeperiod_y: "2015", alue_43_20220407: "MK01", talotyyppi_5_20111209: "0", huoneluku_1_20111212: "00", contentscode: "ind15", value: 100}
+          - {timeperiod_y: "2015", alue_43_20220407: "MK01", talotyyppi_5_20111209: "0", huoneluku_1_20111212: "00", contentscode: "rind15", value: 100}
+          - {timeperiod_y: "2016", alue_43_20220407: "MK01", talotyyppi_5_20111209: "0", huoneluku_1_20111212: "00", contentscode: "ind15", value: 104}
+          - {timeperiod_y: "2016", alue_43_20220407: "MK01", talotyyppi_5_20111209: "0", huoneluku_1_20111212: "00", contentscode: "rind15", value: 98}
+    expect:
+      rows:
+        - {year: 2015, region_code: "MK01", nominal_index_2015: 100, real_index_2015: 100}
+        - {year: 2016, region_code: "MK01", nominal_index_2015: 104, real_index_2015: 98}
