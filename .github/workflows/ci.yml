@@ -38,7 +38,7 @@ jobs:
         run: dbt docs generate --project-dir transform --profiles-dir transform --target duckdb
       - name: Upload dbt docs
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: transform/target
 
@@ -56,7 +56,7 @@ jobs:
     steps:
       - name: Deploy dbt docs to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
 
   # Manual live Snowflake check. Configure the listed repository secrets first.
   snowflake:
