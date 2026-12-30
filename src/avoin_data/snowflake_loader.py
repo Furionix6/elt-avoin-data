@@ -2,6 +2,7 @@
 
 import os
 import re
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -71,6 +72,36 @@ class SnowflakeLoader:
 
     def __exit__(self, *exc: object) -> None:
         self._connection.close()
+
+    def raw_source_state(self, name: str) -> tuple[bool, datetime | None]:
+        table = _identifier(name).upper()
+        cursor = self._connection.cursor()
+        try:
+            cursor.execute(
+                "SELECT 1 FROM INFORMATION_SCHEMA.TABLES "
+                f"WHERE TABLE_SCHEMA = 'RAW' AND TABLE_NAME = '{table}'"
+            )
+            if cursor.fetchone() is None:
+                return False, None
+
+            cursor.execute(
+                "SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS "
+                f"WHERE TABLE_SCHEMA = 'RAW' AND TABLE_NAME = '{table}' "
+                "AND COLUMN_NAME = '_SOURCE_UPDATED'"
+            )
+            if cursor.fetchone() is None:
+                return True, None
+
+            cursor.execute(f'SELECT MAX("_SOURCE_UPDATED") FROM raw.{table}')
+            row = cursor.fetchone()
+            if row is None:
+                raise RuntimeError(f"Snowflake did not return source metadata for raw.{table}")
+            updated = row[0]
+            if updated is not None and not isinstance(updated, datetime):
+                raise TypeError(f"Unexpected _SOURCE_UPDATED type for raw.{table}: {type(updated).__name__}")
+            return True, updated
+        finally:
+            cursor.close()
 
     def load_raw(self, name: str, path: Path, data_columns: list[str]) -> int:
         table = _identifier(name)

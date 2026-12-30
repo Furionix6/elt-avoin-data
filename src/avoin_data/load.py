@@ -97,15 +97,72 @@ def load_raw(con: duckdb.DuckDBPyConnection, name: str, path: Path, data_columns
     return con.execute(f"SELECT count(*) FROM raw.{name}").fetchone()[0]
 
 
+def raw_source_state(con: duckdb.DuckDBPyConnection, name: str) -> tuple[bool, datetime | None]:
+    table = con.execute(
+        "SELECT 1 FROM information_schema.tables WHERE table_schema = 'raw' AND table_name = ?",
+        [name],
+    ).fetchone()
+    if table is None:
+        return False, None
+
+    column = con.execute(
+        "SELECT 1 FROM information_schema.columns "
+        "WHERE table_schema = 'raw' AND table_name = ? AND column_name = '_source_updated'",
+        [name],
+    ).fetchone()
+    if column is None:
+        return True, None
+
+    row = con.execute(f"SELECT MAX(_source_updated) FROM raw.{name}").fetchone()
+    if row is None:
+        raise RuntimeError(f"DuckDB did not return source metadata for raw.{name}")
+    updated = row[0]
+    if updated is not None and not isinstance(updated, datetime):
+        raise TypeError(f"Unexpected _source_updated type for raw.{name}: {type(updated).__name__}")
+    return True, updated
+
+
+def _normalize_source_updated(value: str | datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    if value.tzinfo is not None:
+        return value.astimezone(UTC).replace(tzinfo=None)
+    return value
+
+
 def extract_and_load(
     client: StatFinClient,
     sources: list[Source],
     landing_dir: Path,
     loaded_at: str,
     load: Callable[[str, Path, list[str]], int],
+    source_state: Callable[[str], tuple[bool, datetime | None]],
 ) -> None:
     for source in sources:
         dataset = client.fetch(source)
+        source_updated = _normalize_source_updated(dataset.get("updated"))
+        table_exists, stored_updated = source_state(source.name)
+        stored_updated = _normalize_source_updated(stored_updated)
+
+        if table_exists and source_updated is not None and stored_updated == source_updated:
+            print(f"raw.{source.name}: unchanged (source updated {dataset.get('updated')}); skipped")
+            continue
+
+        reasons = []
+        if not table_exists:
+            reasons.append("no raw table exists")
+        if source_updated is None:
+            reasons.append("source _source_updated is missing")
+        elif table_exists and stored_updated is None:
+            reasons.append("raw _source_updated is missing")
+        elif table_exists and stored_updated != source_updated:
+            reasons.append(
+                f"source timestamp changed ({stored_updated.isoformat()} -> {source_updated.isoformat()})"
+            )
+        print(f"raw.{source.name}: {'; '.join(reasons)}; loading")
+
         path, data_columns = land(source, dataset, landing_dir, loaded_at)
         count = load(source.name, path, data_columns)
         print(f"raw.{source.name}: {count} rows (source updated {dataset.get('updated')})")
@@ -137,6 +194,7 @@ def main(argv: list[str] | None = None) -> int:
                 Path(args.landing_dir),
                 loaded_at,
                 loader.load_raw,
+                loader.raw_source_state,
             )
     else:
         Path(args.db).parent.mkdir(parents=True, exist_ok=True)
@@ -147,6 +205,7 @@ def main(argv: list[str] | None = None) -> int:
                 Path(args.landing_dir),
                 loaded_at,
                 lambda name, path, columns: load_raw(con, name, path, columns),
+                lambda name: raw_source_state(con, name),
             )
     return 0
 
