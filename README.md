@@ -19,7 +19,9 @@ StatFin PxWeb API ──► avoin-load (Python) ──► data/landing/*.jsonl �
 
 - **Extract and load** (`src/avoin_data/`): a small PxWeb client with rate limiting and retries, a JSON-stat 2.0
   parser, and a loader that lands each table as JSON Lines and loads it into the `raw` schema with load metadata
-  (`_source_table`, `_source_updated`, `_loaded_at`). Raw data stays in long format, as published.
+  (`_source_table`, `_source_updated`, `_loaded_at`). It skips replacing a raw table only when both the incoming and
+  stored `_source_updated` values are present and equal; missing timestamps are reported and loaded. The current API
+  client still downloads the response to read its timestamp. Raw data stays in long format, as published.
 - **Transform** (`transform/`, dbt): staging models pivot and rename the source, marts form the star schema.
   The SQL avoids engine-specific syntax so the same models can run on Snowflake.
 - **Warehouses**: Snowflake is the default target on `main`. DuckDB remains an explicit alternative target for
@@ -108,8 +110,8 @@ SNOWFLAKE_DATABASE
 SNOWFLAKE_SCHEMA=RAW
 ```
 
-The loader creates the `raw` schema, stages each JSON Lines file, creates/replaces the raw table and loads it with
-`COPY INTO`. Snowflake is the default for both the loader and dbt profile:
+For a new or changed table, the loader stages its JSON Lines file, creates/replaces the raw table and loads it with
+`COPY INTO`. Unchanged tables are skipped. Snowflake is the default for both the loader and dbt profile:
 
 ```bash
 avoin-load
@@ -140,7 +142,9 @@ order by sales_per_1000_residents desc;
 
 GitHub Actions runs lint, formatting and unit tests on every push, then runs the full pipeline against the live
 Statistics Finland API using the explicit DuckDB target. A separate manual workflow-dispatch job runs the Snowflake
-pipeline when the required GitHub repository secrets are configured.
+pipeline when the required GitHub repository secrets are configured. Successful pushes to `main` also generate and
+deploy dbt docs to GitHub Pages. Enable **Settings → Pages → Build and deployment → Source: GitHub Actions** in the
+repository before the first deployment.
 
 ## Roadmap
 
@@ -154,6 +158,9 @@ pipeline when the required GitHub repository secrets are configured.
   - [x] Load and model the 2015-base nominal and real regional price indices
   - [x] Verify the new source and models against the trial Snowflake account
 - [ ] **M4:** incremental loads that skip unchanged tables (compare `_source_updated`), dbt docs published.
+  - [x] Skip unchanged raw tables based on matching non-null source timestamps
+  - [x] Generate dbt docs and add the GitHub Pages deployment workflow
+  - [ ] Enable GitHub Pages and verify the first deployment
 - [ ] **M5:** dashboard on the mart (e.g. Power BI or Evidence).
 
 ## Why dbt-core 1.11

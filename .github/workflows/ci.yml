@@ -33,6 +33,30 @@ jobs:
       - run: pip install -e .
       - run: avoin-load --target duckdb
       - run: dbt build --project-dir transform --profiles-dir transform --target duckdb
+      - name: Generate dbt docs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: dbt docs generate --project-dir transform --profiles-dir transform --target duckdb
+      - name: Upload dbt docs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: transform/target
+
+  deploy-docs:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: pipeline
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy dbt docs to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
   # Manual live Snowflake check. Configure the listed repository secrets first.
   snowflake:
