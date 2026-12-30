@@ -136,7 +136,7 @@ pipeline when the required GitHub repository secrets are configured.
 - [x] **M2:** Snowflake loader and dbt target as the default on `main`, with the same models and tests.
   - [x] dbt profile and optional Python dependencies
   - [x] Snowflake raw loader using stage + `COPY INTO`
-  - [ ] live trial-account verification
+  - [x] live trial-account verification
 - [ ] **M3:** region (maakunta) dimension, housing price index table for valid price changes over time.
 - [ ] **M4:** incremental loads that skip unchanged tables (compare `_source_updated`), dbt docs published.
 - [ ] **M5:** dashboard on the mart (e.g. Power BI or Evidence).
