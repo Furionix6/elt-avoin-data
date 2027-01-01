@@ -29,6 +29,22 @@ StatFin PxWeb API ──► avoin-load (Python) ──► data/landing/*.jsonl �
 
 ## Data model
 
+**Demo:** [Housing market dashboard](https://furionix6.github.io/elt-avoin-data/dashboard/) ·
+[dbt documentation](https://furionix6.github.io/elt-avoin-data/)
+
+To preview the site locally after installing dependencies, run the DuckDB pipeline and serve the generated files:
+
+```bash
+avoin-load --target duckdb
+dbt build --project-dir transform --profiles-dir transform --target duckdb
+dbt docs generate --project-dir transform --profiles-dir transform --target duckdb
+python scripts/build_dashboard_data.py
+python -m http.server 8000 --directory transform/target
+```
+
+Then open `http://localhost:8000/dashboard/`. The public dashboard is a static export from the DuckDB marts; it
+does not connect to Snowflake or expose credentials.
+
 | Model | Grain | Notes |
 |---|---|---|
 | `dim_region` | region code | The 19 Finnish maakunnat in Statistics Finland's 2026 classification |
@@ -157,11 +173,14 @@ repository before the first deployment.
   - [x] Verified municipality-to-region crosswalk and region dimension
   - [x] Load and model the 2015-base nominal and real regional price indices
   - [x] Verify the new source and models against the trial Snowflake account
-- [ ] **M4:** incremental loads that skip unchanged tables (compare `_source_updated`), dbt docs published.
+- [x] **M4:** incremental loads that skip unchanged tables (compare `_source_updated`), dbt docs published.
   - [x] Skip unchanged raw tables based on matching non-null source timestamps
   - [x] Generate dbt docs and add the GitHub Pages deployment workflow
-  - [ ] Enable GitHub Pages and verify the first deployment
-- [ ] **M5:** dashboard on the mart (e.g. Power BI or Evidence).
+  - [x] Enable GitHub Pages and verify the first deployment
+- [ ] **M5:** an interactive, static dashboard over the municipality and regional marts.
+  - [x] Add a dashboard with municipality/year/region filters and index trends
+  - [x] Generate dashboard data from the built DuckDB marts in CI
+  - [ ] Publish the dashboard from `main` and verify the live page
 
 ## Why dbt-core 1.11
 

@@ -33,6 +33,8 @@ jobs:
       - run: pip install -e .
       - run: avoin-load --target duckdb
       - run: dbt build --project-dir transform --profiles-dir transform --target duckdb
+      - name: Build dashboard data
+        run: python scripts/build_dashboard_data.py
       - name: Generate dbt docs
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: dbt docs generate --project-dir transform --profiles-dir transform --target duckdb

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Explore housing sales, prices, and official price index trends across Finnish municipalities and regions."
+    >
+    <title>Finnish Housing Market | Avoin Data</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <script src="dashboard.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="Avoin Data project home">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>AVOIN DATA <span class="brand-divider">/</span> HOUSING</span>
+      </a>
+      <a class="docs-link" href="../">Explore the dbt docs <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="live-dot"></span> STATISTICS FINLAND · OPEN DATA</p>
+          <h1>Finnish housing,<br><em>in context.</em></h1>
+          <p class="hero-description">
+            Compare housing-market activity across municipalities and follow regional price changes
+            using Statistics Finland's official index.
+          </p>
+        </div>
+        <div class="hero-note">
+          <span class="note-icon" aria-hidden="true">↗</span>
+          <p>Prices per square metre describe price levels—not price changes. Trends below use the official index.</p>
+        </div>
+      </section>
+
+      <section class="dashboard" aria-labelledby="dashboard-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MARKET EXPLORER</p>
+            <h2 id="dashboard-title">Find your place</h2>
+          </div>
+          <p class="data-range" id="data-range">Loading data…</p>
+        </div>
+
+        <form class="filters" id="filters">
+          <label>
+            <span>Region</span>
+            <select id="region-filter" name="region"></select>
+          </label>
+          <label>
+            <span>Municipality</span>
+            <select id="municipality-filter" name="municipality"></select>
+          </label>
+          <label>
+            <span>Year</span>
+            <select id="year-filter" name="year"></select>
+          </label>
+        </form>
+
+        <p class="selection-caption" id="selection-caption" aria-live="polite"></p>
+
+        <div class="metric-grid" id="metrics" aria-live="polite">
+          <article class="metric-card">
+            <p class="metric-label">Residents</p>
+            <p class="metric-value" id="population-value">—</p>
+            <p class="metric-foot" id="population-foot">Population in the selected area</p>
+          </article>
+          <article class="metric-card">
+            <p class="metric-label">Reported sales</p>
+            <p class="metric-value" id="sales-value">—</p>
+            <p class="metric-foot">Existing-dwelling sales</p>
+          </article>
+          <article class="metric-card metric-card-accent">
+            <p class="metric-label">Sales per 1,000 residents</p>
+            <p class="metric-value" id="activity-value">—</p>
+            <p class="metric-foot">A comparable measure of market activity</p>
+          </article>
+          <article class="metric-card">
+            <p class="metric-label">Mean price</p>
+            <p class="metric-value" id="price-value">—</p>
+            <p class="metric-foot" id="price-foot">EUR per m² · published municipality prices</p>
+          </article>
+        </div>
+
+        <div class="viz-grid">
+          <article class="panel ranking-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">MUNICIPALITY COMPARISON</p>
+                <h3>Market activity</h3>
+              </div>
+              <span class="unit-tag">sales / 1k residents</span>
+            </div>
+            <p class="panel-caption" id="ranking-caption"></p>
+            <div class="chart-scroll">
+              <svg id="ranking-chart" class="ranking-chart" role="img"></svg>
+            </div>
+            <p class="empty-state" id="ranking-empty" hidden>No published sales activity for this selection.</p>
+          </article>
+
+          <article class="panel trend-panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">OFFICIAL PRICE INDEX · 2015 = 100</p>
+                <h3>Price changes over time</h3>
+              </div>
+            </div>
+            <p class="panel-caption" id="trend-caption">Nominal and inflation-adjusted index</p>
+            <div class="trend-legend">
+              <span><i class="legend-swatch nominal"></i>Nominal</span>
+              <span><i class="legend-swatch real"></i>Inflation-adjusted</span>
+            </div>
+            <div class="chart-scroll">
+              <svg id="trend-chart" class="trend-chart" role="img"></svg>
+            </div>
+            <div class="change-summary" id="change-summary"></div>
+          </article>
+        </div>
+
+        <article class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">DETAIL</p>
+              <h3>Municipality figures</h3>
+            </div>
+            <span class="unit-tag" id="table-count"></span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Municipality</th>
+                  <th scope="col">Residents</th>
+                  <th scope="col">Sales</th>
+                  <th scope="col">Sales / 1k</th>
+                  <th scope="col">Mean price</th>
+                </tr>
+              </thead>
+              <tbody id="municipality-table"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+
+      <section class="methodology">
+        <div>
+          <p class="eyebrow">HOW TO READ THIS</p>
+          <h2>One market.<br><em>Different signals.</em></h2>
+        </div>
+        <div class="method-copy">
+          <p>
+            Sales per 1,000 residents helps compare market activity across municipalities of different sizes.
+            Mean price per square metre is a price-level measure and can be withheld when too few sales are reported.
+          </p>
+          <p>
+            The regional chart uses Statistics Finland's nominal and real price index, rebased to 2015 = 100.
+            Real index adjusts for inflation. This table covers 18 regions; the source does not publish an index for Åland.
+          </p>
+          <p class="source-line">
+            Source: Statistics Finland · CC BY 4.0 · © Statistics Finland
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span>Built with Python, dbt, DuckDB & Snowflake</span>
+      <span>Open data · Transparent transformations</span>
+    </footer>
+  </body>
+</html>
