@@ -177,10 +177,10 @@ repository before the first deployment.
   - [x] Skip unchanged raw tables based on matching non-null source timestamps
   - [x] Generate dbt docs and add the GitHub Pages deployment workflow
   - [x] Enable GitHub Pages and verify the first deployment
-- [ ] **M5:** an interactive, static dashboard over the municipality and regional marts.
+- [x] **M5:** an interactive, static dashboard over the municipality and regional marts.
   - [x] Add a dashboard with municipality/year/region filters and index trends
   - [x] Generate dashboard data from the built DuckDB marts in CI
-  - [ ] Publish the dashboard from `main` and verify the live page
+  - [x] Publish the dashboard from `main` and verify the live page
 
 ## Why dbt-core 1.11
 
